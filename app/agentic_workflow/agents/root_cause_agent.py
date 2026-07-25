@@ -1,5 +1,4 @@
 import os
-import logging
 from typing import Optional, Any,Dict
 from pydantic import SecretStr
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -11,8 +10,8 @@ from app.core.prompt_registry import PromptRegistry
 from app.service.embedding_service import EmbeddingService
 from app.service.retrieval_service import RetrievalService 
 from sqlalchemy.ext.asyncio import AsyncSession
-
-logger = logging.getLogger(__name__)
+from time import perf_counter
+from app.core.logger import logger
 
 class RootCauseAgent:
     def __init__(self,db: AsyncSession):
@@ -49,17 +48,30 @@ class RootCauseAgent:
         recurrence_count: Optional[int] = None,
         broad_retrieval: bool = False,
     ) -> Dict[str,Any]:
+        total_start = perf_counter()
         try:
             query_text = f"{error_type or ''} in {service_name or ''}: {stack_trace or ''}"
+            embedding_start = perf_counter()
             query_embedding = self.embedding_service.embed_text(query_text)
+            embedding_time = perf_counter()-embedding_start
+
+            retrieval_start = perf_counter()
             matches = await self.retrieval_service.find_similar_postmortems(
                 query_embedding, top_k=2, broad=broad_retrieval
             )
+            retrieval_time = perf_counter()-retrieval_start
+
+            context_start = perf_counter()
             retrieved_context = self._build_context(matches)
+            context_time = perf_counter()-context_start
             grounded = len(matches) > 0
 
-            structured_llm: Any = self.llm.with_structured_output(RootCauseSchema) #type: ignore
+            prompt_fetch = perf_counter()
             prompt = self.prompt.get_prompt("sentinel-rootcause-analyzer")
+            prompt_time = perf_counter()-prompt_fetch
+
+            llm_start = perf_counter()
+            structured_llm: Any = self.llm.with_structured_output(RootCauseSchema) #type: ignore
             chain = prompt | structured_llm
 
             response: RootCauseSchema = await chain.ainvoke({
@@ -73,6 +85,20 @@ class RootCauseAgent:
             })
 
             logger.debug(f"Root Cause Response (grounded={grounded}): {response}")
+            llm_time = perf_counter()-llm_start
+
+            total_time = perf_counter() - total_start
+
+            logger.info(f"""
+                        ===== Root Cause Agent =====
+                        Prompt Fetch   : {prompt_time:.3f}s
+                        Embedding      : {embedding_time:.3f}s
+                        Retrieval      : {retrieval_time:.3f}s
+                        context        : {context_time:.3f}s
+                        LLM            : {llm_time:.3f}s
+                        Total          : {total_time:.3f}s
+                        ============================
+                    """)
 
             return {
                 "root_cause_hypothesis": response.root_cause_hypothesis,

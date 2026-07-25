@@ -8,6 +8,7 @@ from typing import Optional, Any
 from app.core.logger import logger
 from langsmith import traceable #type: ignore
 from app.core.prompt_registry import PromptRegistry
+from time import perf_counter
 
 
 class SeverityAgent:
@@ -36,11 +37,14 @@ class SeverityAgent:
         root_cause_hypothesis: Optional[str],
         root_cause_confidence: Optional[str],
     ) -> SeveritySchema:
+        total_start = perf_counter()
         try:
+            prompt_fetch = perf_counter()
+            prompt = self.prompt.get_prompt("sentinel-severity-analyzer")
+            prompt_time = perf_counter() - prompt_fetch
             structured_llm: Any = self.llm.with_structured_output(SeveritySchema) #type: ignore
 
-            prompt = self.prompt.get_prompt("sentinel-severity-analyzer")
-
+            llm_start = perf_counter()
             chain = prompt | structured_llm
             response: SeveritySchema = await chain.ainvoke({
                 "service_name": service_name or "unknown",
@@ -52,6 +56,19 @@ class SeverityAgent:
             })
 
             logger.debug(f"Severity Response: {response}")  
+            llm_time = perf_counter()-llm_start
+            total_time = perf_counter() - total_start
+                        
+            logger.info(
+                            f"""
+                            ===== Severity Agent =====
+                            Prompt Fetch : {prompt_time:.3f}s
+                            LLM Call     : {llm_time:.3f}s
+                            Total        : {total_time:.3f}s
+                            ==========================
+                            """
+                        )
+                        
             return response
 
         except Exception as e:

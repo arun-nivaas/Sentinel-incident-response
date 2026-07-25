@@ -8,6 +8,7 @@ import os
 from app.core.logger import logger
 from langsmith import traceable # type:ignore
 from app.core.prompt_registry import PromptRegistry
+from time import perf_counter
 
 class RemediationAgent:
     def __init__(self):
@@ -32,11 +33,14 @@ class RemediationAgent:
         severity_level: Optional[str],
         severity_reasoning: Optional[str],
         severity_confidence: Optional[str]) -> RemediationSchema:
+        total_start = perf_counter()
         try:
-            structured_llm: Any = self.llm.with_structured_output(RemediationSchema) #type:ignore
-
+            prompt_fetch = perf_counter()
             prompt = self.prompt.get_prompt("sentinel-remediation-analyzer")
+            prompt_time = perf_counter()-prompt_fetch
 
+            llm_start = perf_counter()
+            structured_llm: Any = self.llm.with_structured_output(RemediationSchema) #type:ignore
             chain = prompt | structured_llm
             response: RemediationSchema = await chain.ainvoke({
                 "service_name": service_name or "unknown",
@@ -50,8 +54,20 @@ class RemediationAgent:
                 "severity_reasoning": severity_reasoning or "not available",
                 "severity_confidence": severity_confidence or "unknown",
             })
-
             logger.debug(f"Remediation Response: {response}")
+            llm_time = perf_counter()-llm_start
+
+            total_time = perf_counter() - total_start
+            
+            logger.info(
+                            f"""
+                            ===== Remediation Agent =====
+                            Prompt Fetch : {prompt_time:.3f}s
+                            LLM Call     : {llm_time:.3f}s
+                            Total        : {total_time:.3f}s
+                            ==========================
+                            """
+                        )
             return response
 
         except Exception as e:
