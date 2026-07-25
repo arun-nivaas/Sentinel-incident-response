@@ -6,7 +6,7 @@ from app.models.agent_finding import AgentFinding
 from app.models.github_action import GithubActionFinding
 from app.agentic_workflow.state.incident_state import IncidentState
 from app.agentic_workflow.graph.incident_graph import incident_graph
-from app.core.utils import compute_fingerprint
+from app.utils.fingerprint import compute_fingerprint
 from typing import Dict,Any
 from langsmith import traceable #type: ignore
 from datetime import datetime

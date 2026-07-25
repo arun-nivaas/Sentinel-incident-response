@@ -20,3 +20,7 @@ class DatabaseException(SentinelException):
 class DuplicateResourceException(SentinelException):
     def __init__(self, message: str = "Resource already exists", details: str | None = None):
         super().__init__(message, code="DUPLICATE_RESOURCE", status_code=409, details=details)
+
+class EmbeddingServiceError(SentinelException):
+    def __init__(self, message: str = "Embedding service error", details: str | None = None):
+        super().__init__(message, code="EMBEDDING_ERROR", status_code=503, details=details)
