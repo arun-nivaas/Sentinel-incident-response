@@ -1,0 +1,18 @@
+from app.core.enums import ModelType
+from app.llm.base_llm import BaseLLMCreator
+from app.llm.llm_provider import LiteLLMCreator,ReasoningLLMCreator
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+class LLMFactory:
+
+    _creator:dict[ModelType,BaseLLMCreator] = {
+        ModelType.LITE:LiteLLMCreator(),
+        ModelType.REASONING:ReasoningLLMCreator()
+    }
+
+    @classmethod
+    def create(cls,model_type:ModelType,temperature:float = 0,max_output_tokens:int = 1000) -> ChatGoogleGenerativeAI:
+        creator = cls._creator.get(model_type)
+        if not creator:
+            raise ValueError(f"Unsupported kind: {type}. Available: {list(cls._creator)}")
+        return creator.create(temperature = temperature, max_output_tokens = max_output_tokens)

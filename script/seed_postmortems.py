@@ -1,10 +1,14 @@
 import json
 from pathlib import Path
 from dotenv import load_dotenv
-from app.database.database import SessionLocal
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.models.postmortem import Postmortem
 from app.service.embedding_service import EmbeddingService
 from typing import Dict,Any
+from sqlalchemy import select, func
+from app.core.settings import settings
+import asyncio
+
 
 load_dotenv()
 
@@ -16,35 +20,42 @@ def load_postmortems() -> list[Dict[str,Any]]:
         return json.load(f)
 
 
-def seed():
-    db = SessionLocal()
+async def seed():
+    engine = create_async_engine(settings.database_url)
+    async_session_factory = async_sessionmaker(engine, expire_on_commit=False)
     embedding_service = EmbeddingService()
 
-    try:
-        existing_count = db.query(Postmortem).count()
-        if existing_count > 0:
-            print(f"Postmortems table already has {existing_count} rows. Skipping seed.")
-            return
+    async with async_session_factory() as db:
+        try:
+            result = await db.execute(select(func.count()).select_from(Postmortem))
+            existing_count = result.scalar()
 
-        postmortems = load_postmortems()
+            if existing_count and existing_count > 0:
+                print(f"Postmortems table already has {existing_count} rows. Skipping seed.")
+                return
 
-        for pm in postmortems:
-            vector = embedding_service.embed_text(pm["summary"])
-            record = Postmortem(
-                service_name=pm["service_name"],
-                error_type=pm["error_type"],
-                summary=pm["summary"],
-                embedding=vector,
-            )
-            db.add(record)
-            print(f"Seeded: {pm['service_name']} — {pm['error_type']}")
+            postmortems = load_postmortems()
 
-        db.commit()
-        print(f"\nSeeded {len(postmortems)} postmortems successfully.")
+            for pm in postmortems:
+                vector = embedding_service.embed_text(pm["summary"])
+                record = Postmortem(
+                    service_name=pm["service_name"],
+                    error_type=pm["error_type"],
+                    summary=pm["summary"],
+                    embedding=vector,
+                )
+                db.add(record)
+                print(f"Seeded: {pm['service_name']} — {pm['error_type']}")
 
-    finally:
-        db.close()
+            await db.commit()
+            print(f"\nSeeded {len(postmortems)} postmortems successfully.")
+
+        except Exception:
+            await db.rollback()
+            raise
+
+    await engine.dispose()
 
 
 if __name__ == "__main__":
-    seed()
+    asyncio.run(seed())
