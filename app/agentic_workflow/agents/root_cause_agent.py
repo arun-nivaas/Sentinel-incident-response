@@ -1,7 +1,4 @@
-import os
 from typing import Optional, Any,Dict
-from pydantic import SecretStr
-from langchain_google_genai import ChatGoogleGenerativeAI
 from app.schemas import RootCauseSchema
 from app.core.exception import LLMInvocationError,LLMInitializationError
 from app.core.constant import Constants
@@ -12,16 +9,13 @@ from app.service.retrieval_service import RetrievalService
 from sqlalchemy.ext.asyncio import AsyncSession
 from time import perf_counter
 from app.core.logger import logger
+from app.llm.llm_factory import LLMFactory
+from app.core.enums import ModelType
 
 class RootCauseAgent:
     def __init__(self,db: AsyncSession):
         try:
-            self.llm = ChatGoogleGenerativeAI(
-            model = Constants.GEMINI_3_5,
-            temperature = 0,
-            max_output_tokens = 1000,
-            api_key = SecretStr(os.getenv("GOOGLE_API_KEY") or ""),
-            )
+            self.llm = LLMFactory.create(ModelType.REASONING)
             self.prompt = PromptRegistry()
             self.embedding_service = EmbeddingService()
             self.retrieval_service = RetrievalService(db)

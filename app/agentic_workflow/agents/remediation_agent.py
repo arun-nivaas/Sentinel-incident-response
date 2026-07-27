@@ -1,24 +1,18 @@
-from pydantic import SecretStr
-from langchain_google_genai import ChatGoogleGenerativeAI
 from app.core.exception import LLMInvocationError, LLMInitializationError
 from app.core.constant import Constants
 from app.schemas import RemediationSchema
 from typing import Optional,Any
-import os
 from app.core.logger import logger
 from langsmith import traceable # type:ignore
 from app.core.prompt_registry import PromptRegistry
 from time import perf_counter
+from app.llm.llm_factory import LLMFactory
+from app.core.enums import ModelType
 
 class RemediationAgent:
     def __init__(self):
         try:
-              self.llm = ChatGoogleGenerativeAI(
-                model = Constants.GEMINI_3_1,
-                temperature = 0,
-                max_output_tokens = 1000,
-                api_key = SecretStr(os.getenv("GOOGLE_API_KEY") or ""),
-            ) 
+              self.llm = LLMFactory.create(ModelType.LITE)
               self.prompt = PromptRegistry()
         except Exception as e:
             raise LLMInitializationError(message=f"Unable to initialize {Constants.GEMINI_3_5} LLM",details=str(e)) from e

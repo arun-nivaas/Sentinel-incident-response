@@ -1,10 +1,12 @@
 from langgraph.graph import StateGraph, END #type: ignore
 from app.agentic_workflow.state.incident_state import IncidentState
-from app.agentic_workflow.nodes.log_analyzer_node import log_analyzer_node
-from app.agentic_workflow.nodes.root_cause_node import root_cause_node
-from app.agentic_workflow.nodes.severity_node import severity_node
-from app.agentic_workflow.nodes.remediation_node import remediation_node
-from app.agentic_workflow.nodes.github_action_node import github_action_node
+from app.agentic_workflow.nodes.root_cause_node import RootCauseNode
+from app.agentic_workflow.nodes.github_action_node import GitHubActionNode
+from app.agentic_workflow.nodes.agent_node import AgentNode
+from app.agentic_workflow.agents.log_analyzer_agent import LogAnalyzerAgent
+from app.agentic_workflow.agents.severity_agent import SeverityAgent
+from app.agentic_workflow.agents.remediation_agent import RemediationAgent
+from app.mcp_client.github_mcp_client import GitHubMCPClient
 
 MAX_ROOT_CAUSE_RETRIES = 1
 
@@ -22,15 +24,20 @@ def route_after_root_cause(state: IncidentState) -> str:
 class IncidentGraphBuilder:
     def __init__(self):
         self._graph = StateGraph(IncidentState)
+        self.log_analyzer_node = AgentNode(LogAnalyzerAgent(), "analyze_logs")
+        self.root_cause_node = RootCauseNode()
+        self.severity_node = AgentNode(SeverityAgent(), "analyze_severity")
+        self.remediation_node = AgentNode(RemediationAgent(), "analyze_remediation")
+        self.github_action_node = GitHubActionNode(GitHubMCPClient())
         self._register_nodes()
         self._register_edges()
 
     def _register_nodes(self) -> None:
-        self._graph.add_node("log_analyzer", log_analyzer_node)      # type: ignore
-        self._graph.add_node("root_cause", root_cause_node)          # type: ignore
-        self._graph.add_node("severity", severity_node)              # type: ignore
-        self._graph.add_node("remediation", remediation_node)        # type: ignore
-        self._graph.add_node("github_action", github_action_node)    # type: ignore
+        self._graph.add_node("log_analyzer", self.log_analyzer_node)      # type: ignore
+        self._graph.add_node("root_cause", self.root_cause_node)          # type: ignore
+        self._graph.add_node("severity", self.severity_node)              # type: ignore
+        self._graph.add_node("remediation", self.remediation_node)        # type: ignore
+        self._graph.add_node("github_action", self.github_action_node)    # type: ignore
 
     def _register_edges(self) -> None:
         self._graph.set_entry_point("log_analyzer")
