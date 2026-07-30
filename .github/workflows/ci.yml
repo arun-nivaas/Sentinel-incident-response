@@ -35,4 +35,4 @@ jobs:
         run: uv run pyright
 
       - name: Verify app imports without crashing
-        run: uv run python -c "from app.main import app; print('App imported successfully')"
+        run: uv run python -c "from main import app; print('App imported successfully')"
