@@ -1,14 +1,15 @@
 import os
 import sys
 from logging.config import fileConfig
+
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 
 sys.path.append(os.getcwd())
 
-from app.database.database import Base
 from app.core.settings import get_settings
+from app.database.database import Base
 
 settings = get_settings()
 
