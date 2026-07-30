@@ -1,5 +1,4 @@
 from typing import cast
-from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.raw_incident import RawIncident
 from app.models.parsed_incident import ParsedIncident
 from app.models.agent_finding import AgentFinding
@@ -10,27 +9,56 @@ from app.utils.fingerprint import compute_fingerprint
 from typing import Dict,Any
 from langsmith import traceable #type: ignore
 from datetime import datetime
+from app.interface.incident_process_interface import IIncidentProcessInterface
+from app.core.exception import DuplicateResourceException,NotFoundException,DatabaseException
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class IncidentProcessService:
-    def __init__(self, db: AsyncSession):
+
+    def __init__(self, repository:IIncidentProcessInterface,db:AsyncSession):
+        self.repository = repository
         self.db = db
+
+
+    async def get_raw_incident_by_id(self, incident_id: int) -> RawIncident:
+        raw = await self.repository.get_raw_by_id(incident_id)
+        if not raw:
+            raise NotFoundException(
+                message="Raw incident not found",
+                details=f"No incident with id {incident_id}",
+            )
+        return raw
+
+    async def ensure_not_already_processed(self, incident_id: int) -> None:
+        existing = await self.repository.get_parsed_by_raw_id(incident_id)
+        if existing:
+            raise DuplicateResourceException(
+                message="This incident has already been processed",
+                details=f"Parsed incident already exists for raw_incident_id {incident_id}",
+            )
+
     @traceable(name="process_incident_pipeline")
     async def process_incident(self, raw: RawIncident) -> tuple[ParsedIncident, Dict[str,Any]]:
-        initial_state: IncidentState = cast(IncidentState, {
-            "raw_incident_id": raw.id,
-            "raw_payload": raw.raw_payload,
-            **{k: None for k in IncidentState.__annotations__
-               if k not in ("raw_incident_id", "raw_payload")},
-        })
+        try:
+            initial_state = await self._build_initial(raw)
+            final_state = await incident_graph.ainvoke(initial_state,config = {"configurable": {"db": self.db}}) # type: ignore
 
-        final_state = await incident_graph.ainvoke(initial_state,config = {"configurable": {"db": self.db}}) # type: ignore
-        return await self._persist(raw, final_state)
+            parsed = await self._build_parsed_incident(raw, final_state)
+            findings = await self._build_findings(raw, final_state)
+            github_finding = await self._build_github_finding(raw, final_state)
 
-    async def _persist(self, raw: RawIncident, final_state: Dict[str,Any]) -> tuple[ParsedIncident, Dict[str,Any]]:
+            saved = await self.repository.save_processed_incident(raw, parsed, findings, github_finding)
+            return saved, final_state
+        
+        except Exception as e:
+            await self.repository.rollback() 
+            raise DatabaseException(message="Failed to process incident", details=str(e)) from e
+
+    async def _build_parsed_incident(self,raw:RawIncident,final_state:Dict[str,Any]):
         fingerprint = compute_fingerprint(
-            final_state.get("service_name"), final_state.get("error_type"), final_state.get("endpoint")
-        )
+                final_state.get("service_name"), final_state.get("error_type"), final_state.get("endpoint")
+            )
         parsed = ParsedIncident(
             raw_incident_id=raw.id,
             service_name=final_state.get("service_name"),
@@ -41,32 +69,39 @@ class IncidentProcessService:
             occurred_at=self._parse_occurred_at(final_state.get("occurred_at")),
             severity_hint=final_state.get("severity_hint"),
             fingerprint=fingerprint,
-        )
-        self.db.add(parsed)
+            )
+        return parsed
 
-        for agent_name, keys, conf_key in [
+    async def _build_findings(self,raw:RawIncident,final_state:Dict[str,Any]):
+        agent_specs = [
             ("root_cause", ["root_cause_hypothesis"], "root_cause_confidence"),
             ("severity", ["severity_level", "severity_reasoning"], "severity_confidence"),
             ("remediation", ["suggested_fix", "github_issue_body"], "fix_confidence"),
-        ]:
-            self.db.add(AgentFinding(
+        ]
+        return [
+            AgentFinding(
                 raw_incident_id=raw.id,
-                agent_name=agent_name,
+                agent_name=name,
                 output={k: final_state.get(k) for k in keys},
                 confidence=final_state.get(conf_key),
-            ))
+            )
+            for name, keys, conf_key in agent_specs
+        ]
 
-        self.db.add(GithubActionFinding(
-            raw_incident_id=raw.id,
-            issue_url=final_state.get("github_issue_url"),
-            issue_number=final_state.get("github_issue_number"),
-        ))
+    async def _build_initial(self, raw: RawIncident) -> IncidentState:
+        return cast(IncidentState, {
+                    "raw_incident_id": raw.id,
+                    "raw_payload": raw.raw_payload,
+                    **{k: None for k in IncidentState.__annotations__
+                       if k not in ("raw_incident_id", "raw_payload")},
+                })
 
-        raw.status = "processed"
-        await self.db.commit()
-        await self.db.refresh(parsed)
-        return parsed, final_state 
-    
+    async def _build_github_finding(self,raw:RawIncident,final_state:Dict[str,Any]):
+        return GithubActionFinding(
+                    raw_incident_id=raw.id,
+                    issue_url=final_state.get("github_issue_url"),
+                    issue_number=final_state.get("github_issue_number"),
+                )
 
     @staticmethod
     def _parse_occurred_at(value: Any) -> datetime | None:

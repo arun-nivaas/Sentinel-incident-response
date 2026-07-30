@@ -1,14 +1,12 @@
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import  DeclarativeBase
-from dotenv import load_dotenv
-import os
+from app.core.settings import settings
+from app.core.exception import DatabaseException
 
-load_dotenv()
-
-DATABASE_URL = os.getenv("DATABASE_URL")
+DATABASE_URL = settings.database_url
 
 if not DATABASE_URL:
-    raise ValueError("DATABASE_URL is not set")
+    raise DatabaseException(message="DATABASE_URL is not set", details="Check your .env configuration")
 
 db_url = DATABASE_URL
 

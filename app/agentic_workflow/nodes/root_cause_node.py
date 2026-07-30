@@ -1,12 +1,11 @@
 from typing import Dict, Any
 from app.agentic_workflow.state.incident_state import IncidentState
 from app.agentic_workflow.agents.root_cause_agent import RootCauseAgent
+from app.service.embedding_service import get_embedding_service
 from sqlalchemy.ext.asyncio import AsyncSession
 from langchain_core.runnables import RunnableConfig
 from app.agentic_workflow.nodes.base_node import BaseNode
-
-class NodeExecutionError(Exception):
-    pass
+from app.core.exception import NodeExecutionError
 
 class RootCauseNode(BaseNode):
     """Dedicated node — needs a per-request DB session and computes derived inputs,
@@ -20,7 +19,7 @@ class RootCauseNode(BaseNode):
             retry_count = state.get("root_cause_retry_count", 0) or 0
             broad_retrieval = retry_count > 0
 
-            agent = RootCauseAgent(db=db)
+            agent = RootCauseAgent(db=db,embedding_service = get_embedding_service())
             result = await agent.analyze_root_cause(
                 service_name=state.get("service_name"),
                 error_type=state.get("error_type"),
@@ -39,4 +38,4 @@ class RootCauseNode(BaseNode):
             }
 
         except Exception as e:
-            raise NodeExecutionError(f"root_cause_node failed: {e}") from e
+            raise NodeExecutionError(message="github_action_node failed", details=str(e)) from e

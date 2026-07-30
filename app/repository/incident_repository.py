@@ -1,8 +1,9 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.models.raw_incident import RawIncident
+from app.interface.incident_interface import IIncidentInterface
 
-class IncidentRepository:
+class IncidentRepository(IIncidentInterface):
     def __init__(self,db:AsyncSession):
         self.db = db
 
@@ -11,7 +12,7 @@ class IncidentRepository:
         result = await self.db.execute(select(RawIncident).where(RawIncident.raw_payload == raw_payload))
         return result.scalar_one_or_none()
        
-    async def create(self,raw_payload:str,source:str):
+    async def create(self,raw_payload:str,source:str) -> RawIncident:
        
         new_incident = RawIncident(raw_payload=raw_payload, source=source)
         self.db.add(new_incident)

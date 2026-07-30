@@ -1,5 +1,5 @@
 from app.core.constant import Constants
-from app.core.exception import LLMInvocationError, LLMInitializationError
+from app.core.exception import LLMInvocationError, LLMInitializationError,PromptFetchError
 from app.schemas import SeveritySchema
 from typing import Optional, Any
 from app.core.logger import logger
@@ -18,8 +18,8 @@ class SeverityAgent:
             self.prompt = PromptRegistry()
 
         except Exception as e:
-            raise LLMInitializationError(message=f"Unable to initialize {Constants.GEMINI_3_5} LLM",details=str(e)) from e
-    @traceable(name="severity", tags=["severity"])
+            raise LLMInitializationError(message= f"Unable to initialize Severity LLM: {Constants.GEMINI_3_5}", details=str(e)) 
+    @traceable(name=Constants.SEVERITY_AGENT, tags=[Constants.SEVERITY_AGENT])
     async def analyze_severity(
         self,
         service_name: Optional[str],
@@ -30,12 +30,16 @@ class SeverityAgent:
         root_cause_confidence: Optional[str],
     ) -> SeveritySchema:
         total_start = perf_counter()
+
         try:
             prompt_fetch = perf_counter()
-            prompt = self.prompt.get_prompt("sentinel-severity-analyzer")
+            prompt = self.prompt.get_prompt(Constants.SEVERITY_PROMPT)
             prompt_time = perf_counter() - prompt_fetch
             structured_llm: Any = self.llm.with_structured_output(SeveritySchema) #type: ignore
-
+        except Exception as e:
+            raise PromptFetchError(message="Failed to fetch Severity prompt", details=str(e)) from e
+        
+        try:
             llm_start = perf_counter()
             chain = prompt | structured_llm
             response: SeveritySchema = await chain.ainvoke({
@@ -64,4 +68,4 @@ class SeverityAgent:
             return response
 
         except Exception as e:
-            raise LLMInvocationError(message = f"Failed to invoke {Constants.GEMINI_3_1}", details = str(e)) from e
+            raise LLMInvocationError(message = f"Failed to invoke Severity LLM: {Constants.GEMINI_3_5}", details=str(e)) from e

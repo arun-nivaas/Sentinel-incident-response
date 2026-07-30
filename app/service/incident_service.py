@@ -1,11 +1,11 @@
-from app.repository.incident_repository import IncidentRepository
 from app.schemas import IncidentCreate
 from app.models.raw_incident import RawIncident
 from sqlalchemy.exc import SQLAlchemyError
 from app.core.exception import DatabaseException
+from app.interface.incident_interface import IIncidentInterface
 
 class IncidentService:
-    def __init__(self,repository:IncidentRepository):
+    def __init__(self,repository:IIncidentInterface):
         self.repository = repository
 
     async def create_or_get_existing(self, incident: IncidentCreate) -> RawIncident:

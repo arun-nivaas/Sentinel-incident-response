@@ -3,6 +3,7 @@ from app.utils.model_cache import get_embedding_model
 from app.core.logger import logger
 from app.core.exception import EmbeddingServiceError
 import time
+from functools import lru_cache
 
 class EmbeddingService:
     def __init__(self):
@@ -16,10 +17,8 @@ class EmbeddingService:
             raise EmbeddingServiceError("Could not initialize embedding service") from e
 
     def embed_text(self, text: str) -> list[float]:
-        
         if not text or not text.strip():
             raise EmbeddingServiceError("Cannot embed empty text")
-
         try:
             t0 = time.time()
             embedding = self.model.embed_query(text)
@@ -29,3 +28,8 @@ class EmbeddingService:
         except Exception as e:
             logger.error(f"Embedding failed for text of length {len(text)}: {e}")
             raise EmbeddingServiceError("Failed to generate embedding") from e
+
+
+@lru_cache()
+def get_embedding_service() -> EmbeddingService:
+    return EmbeddingService()
