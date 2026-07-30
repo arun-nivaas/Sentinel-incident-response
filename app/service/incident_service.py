@@ -1,11 +1,13 @@
-from app.schemas import IncidentCreate
-from app.models.raw_incident import RawIncident
 from sqlalchemy.exc import SQLAlchemyError
+
 from app.core.exception import DatabaseException
 from app.interface.incident_interface import IIncidentInterface
+from app.models.raw_incident import RawIncident
+from app.schemas import IncidentCreate
+
 
 class IncidentService:
-    def __init__(self,repository:IIncidentInterface):
+    def __init__(self, repository: IIncidentInterface):
         self.repository = repository
 
     async def create_or_get_existing(self, incident: IncidentCreate) -> RawIncident:
@@ -23,4 +25,4 @@ class IncidentService:
             raise DatabaseException(
                 message="Failed to create incident",
                 details=str(e),
-            ) from e 
+            ) from e

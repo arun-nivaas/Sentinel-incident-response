@@ -1,11 +1,14 @@
 import uuid
+from typing import Any
+
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from typing import Any
+
 from app.core.logger import logger
 
+
 class RequestIDMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next:Any):
+    async def dispatch(self, request: Request, call_next: Any):
         request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
         request.state.request_id = request_id
 

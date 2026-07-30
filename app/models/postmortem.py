@@ -1,8 +1,10 @@
 from datetime import datetime
+
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
-from pgvector.sqlalchemy import Vector
+
 from app.database.database import Base
 
 

@@ -1,8 +1,9 @@
 import logging
-from dotenv import load_dotenv
-from mcp.server.fastmcp import FastMCP
-from github_client import GitHubClient
 from typing import Any
+
+from dotenv import load_dotenv
+from github_client import GitHubClient
+from mcp.server.fastmcp import FastMCP
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO)
@@ -20,7 +21,7 @@ def create_github_issue(title: str, body: str, severity: str = "unknown") -> Any
         body: Full markdown-formatted issue body
         severity: Severity level (P1-P4) to add as a label
     """
-    
+
     logger.info(f"Received create_github_issue call: {title}")
     client = GitHubClient()
     labels = [severity] if severity != "unknown" else []

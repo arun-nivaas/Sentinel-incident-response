@@ -1,4 +1,3 @@
-
 LOG_ANALYZER_PROMPT = (
     "You are a log analysis agent for a production incident response system. "
     "Extract structured information from raw incident logs precisely. "

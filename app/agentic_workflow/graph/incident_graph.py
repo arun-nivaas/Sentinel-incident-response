@@ -1,11 +1,12 @@
-from langgraph.graph import StateGraph, END #type: ignore
-from app.agentic_workflow.state.incident_state import IncidentState
-from app.agentic_workflow.nodes.root_cause_node import RootCauseNode
-from app.agentic_workflow.nodes.github_action_node import GitHubActionNode
-from app.agentic_workflow.nodes.agent_node import AgentNode
+from langgraph.graph import END, StateGraph  # type: ignore
+
 from app.agentic_workflow.agents.log_analyzer_agent import LogAnalyzerAgent
-from app.agentic_workflow.agents.severity_agent import SeverityAgent
 from app.agentic_workflow.agents.remediation_agent import RemediationAgent
+from app.agentic_workflow.agents.severity_agent import SeverityAgent
+from app.agentic_workflow.nodes.agent_node import AgentNode
+from app.agentic_workflow.nodes.github_action_node import GitHubActionNode
+from app.agentic_workflow.nodes.root_cause_node import RootCauseNode
+from app.agentic_workflow.state.incident_state import IncidentState
 from app.mcp_client.github_mcp_client import GitHubMCPClient
 
 MAX_ROOT_CAUSE_RETRIES = 1
@@ -33,11 +34,11 @@ class IncidentGraphBuilder:
         self._register_edges()
 
     def _register_nodes(self) -> None:
-        self._graph.add_node("log_analyzer", self.log_analyzer_node)      # type: ignore
-        self._graph.add_node("root_cause", self.root_cause_node)          # type: ignore
-        self._graph.add_node("severity", self.severity_node)              # type: ignore
-        self._graph.add_node("remediation", self.remediation_node)        # type: ignore
-        self._graph.add_node("github_action", self.github_action_node)    # type: ignore
+        self._graph.add_node("log_analyzer", self.log_analyzer_node)  # type: ignore
+        self._graph.add_node("root_cause", self.root_cause_node)  # type: ignore
+        self._graph.add_node("severity", self.severity_node)  # type: ignore
+        self._graph.add_node("remediation", self.remediation_node)  # type: ignore
+        self._graph.add_node("github_action", self.github_action_node)  # type: ignore
 
     def _register_edges(self) -> None:
         self._graph.set_entry_point("log_analyzer")
