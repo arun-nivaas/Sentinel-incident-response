@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     #log level
     log_level:str = Field(default="DEBUG",description="Application logging level")
 
+    #langsmith
+    langsmith_api_key:str = Field(default = ..., description="Langsmith API key")
+    langsmith_workspace_id:str = Field(default=..., description="Langsmith workspace ID")
+
 
 @lru_cache()
 def get_settings() -> Settings:

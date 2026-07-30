@@ -1,4 +1,4 @@
-from app.core.exception import LLMInvocationError, LLMInitializationError
+from app.core.exception import LLMInvocationError, LLMInitializationError,PromptFetchError
 from app.core.constant import Constants
 from app.schemas import RemediationSchema
 from typing import Optional,Any
@@ -15,9 +15,9 @@ class RemediationAgent:
               self.llm = LLMFactory.create(ModelType.LITE)
               self.prompt = PromptRegistry()
         except Exception as e:
-            raise LLMInitializationError(message=f"Unable to initialize {Constants.GEMINI_3_5} LLM",details=str(e)) from e
+            raise LLMInitializationError(message= f"Unable to initialize Remediation LLM: {Constants.GEMINI_3_1}", details=str(e))
         
-    @traceable(name="remediation", tags=["remediation"])  
+    @traceable(name=Constants.REMEDIATION_AGENT, tags=[Constants.REMEDIATION_AGENT])  
     async def analyze_remediation(self,service_name: Optional[str],error_type: Optional[str],
         stack_trace: Optional[str],
         endpoint: Optional[str],
@@ -28,11 +28,15 @@ class RemediationAgent:
         severity_reasoning: Optional[str],
         severity_confidence: Optional[str]) -> RemediationSchema:
         total_start = perf_counter()
+
         try:
             prompt_fetch = perf_counter()
-            prompt = self.prompt.get_prompt("sentinel-remediation-analyzer")
+            prompt = self.prompt.get_prompt(Constants.REMEDIATION_PROMPT)
             prompt_time = perf_counter()-prompt_fetch
-
+        except Exception as e:
+            raise PromptFetchError(message="Failed to fetch log-analyzer prompt", details=str(e)) from e
+        
+        try:
             llm_start = perf_counter()
             structured_llm: Any = self.llm.with_structured_output(RemediationSchema) #type:ignore
             chain = prompt | structured_llm
@@ -65,4 +69,4 @@ class RemediationAgent:
             return response
 
         except Exception as e:
-            raise LLMInvocationError(message = f"Failed to invoke {Constants.GEMINI_3_1}", details = str(e)) from e
+            raise LLMInvocationError(message = f"Failed to invoke Remediation LLM: {Constants.GEMINI_3_1}", details=str(e)) from e

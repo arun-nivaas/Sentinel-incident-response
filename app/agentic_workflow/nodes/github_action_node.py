@@ -4,9 +4,7 @@ from typing import Dict,Any
 from app.core.logger import logger
 from app.agentic_workflow.nodes.base_node import BaseNode
 from langchain_core.runnables import RunnableConfig
-
-class NodeExecutionError(Exception):
-    pass
+from app.core.exception import NodeExecutionError
 
 class GitHubActionNode(BaseNode):
     """Dedicated node — builds a title/body from multiple state fields,
@@ -36,4 +34,4 @@ class GitHubActionNode(BaseNode):
                 "github_issue_number": result.get("issue_number"),
             }
         except Exception as e:
-            raise NodeExecutionError(f"github_action_node failed: {e}") from e
+            raise NodeExecutionError(message="github_action_node failed", details=str(e)) from e

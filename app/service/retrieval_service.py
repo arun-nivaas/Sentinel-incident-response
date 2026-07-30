@@ -4,11 +4,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.postmortem import Postmortem
 from app.core.logger import logger
 from typing import Dict,Any
+from app.core.exception import RetrievalServiceError
 
 
 STRICT_THRESHOLD = 0.35
 BROAD_THRESHOLD = 0.55
-
 
 
 class RetrievalService:
@@ -40,4 +40,4 @@ class RetrievalService:
 
         except Exception as e:
             logger.error(f"Retrieval failed: {e}")
-            return []
+            raise RetrievalServiceError(message="Failed to retrieve similar postmortems", details=str(e)) from e

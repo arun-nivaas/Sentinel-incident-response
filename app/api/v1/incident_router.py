@@ -1,77 +1,36 @@
 from fastapi import APIRouter, Depends
 from app.database.database import get_db
-from app.models.raw_incident import RawIncident
-from app.models.parsed_incident import ParsedIncident
 from app.schemas import IncidentCreate, IncidentResponse, ProcessedIncidentResponse
 from app.service.incident_service import IncidentService
 from app.service.incident_process_service import IncidentProcessService
-from app.core.exception import NotFoundException
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.exc import SQLAlchemyError
-from app.core.exception import DatabaseException,DuplicateResourceException
 from app.repository.incident_repository import IncidentRepository
+from app.repository.incident_process_repository import IncidentProcessRepository
+from app.core.constant import Constants
+from app.interface.incident_interface import IIncidentInterface
+from app.interface.incident_process_interface import IIncidentProcessInterface
+from app.mapper.incident_response_mapper import IncidentResponseMapper
 
-router = APIRouter(prefix="/api/v1",tags=["Incident"])
+router = APIRouter(prefix=Constants.API_V1,tags=["Incident"])
 
 def get_incident_service(db: AsyncSession = Depends(get_db)) -> IncidentService:
     """FastAPI dependency — wires repository + service together per request."""
-    return IncidentService(IncidentRepository(db))
+    repository:IIncidentInterface = IncidentRepository(db)
+    return IncidentService(repository)
+
+def get_incident_process_service(db: AsyncSession = Depends(get_db)) -> IncidentProcessService:
+    """FastAPI dependency — wires repository + service together per request."""
+    repository:IIncidentProcessInterface = IncidentProcessRepository(db)
+    return IncidentProcessService(repository,db)
 
 @router.post("/incident", response_model=IncidentResponse)
 async def create_raw_incident(incident: IncidentCreate, service:IncidentService = Depends(get_incident_service)):
     return await service.create_or_get_existing(incident)
 
 @router.post("/incident/{incident_id}/process", response_model=ProcessedIncidentResponse)
-async def process_raw_incident(incident_id: int, db: AsyncSession = Depends(get_db)):
-    try:
-        result = await db.execute(
-            select(RawIncident).where(RawIncident.id == incident_id)
-        )
-        raw = result.scalar_one_or_none()
+async def process_raw_incident(incident_id: int,service: IncidentProcessService = Depends(get_incident_process_service)):
 
-        if not raw:
-            raise NotFoundException(
-                message="Raw incident not found",
-                details=f"No incident with id {incident_id}"
-            )
-
-        existing_result = await db.execute(
-            select(ParsedIncident).where(ParsedIncident.raw_incident_id == incident_id)
-        )
-        existing = existing_result.scalar_one_or_none()
-
-        if existing:
-            raise DuplicateResourceException(
-                message="This incident has already been processed",
-                details=f"Parsed incident already exists for raw_incident_id {incident_id}"
-            )
-
-        service = IncidentProcessService(db)
+        raw = await service.get_raw_incident_by_id(incident_id) 
+        await service.ensure_not_already_processed(incident_id)
         parsed, final_state = await service.process_incident(raw)
-
-        return ProcessedIncidentResponse(
-        id=parsed.id, raw_incident_id=parsed.raw_incident_id,
-        service_name=parsed.service_name, error_type=parsed.error_type,
-        stack_trace=parsed.stack_trace, endpoint=parsed.endpoint,
-        occurrence_count=parsed.occurrence_count, occurred_at=parsed.occurred_at,
-        parsed_at=parsed.parsed_at, severity_hint=parsed.severity_hint,
-        root_cause_hypothesis=final_state.get("root_cause_hypothesis"),
-        root_cause_confidence=final_state.get("root_cause_confidence"),
-        root_cause_retry_count=final_state.get("root_cause_retry_count"),
-        rag_grounded=final_state.get("rag_grounded"),
-        severity_level=final_state.get("severity_level"),
-        severity_reasoning=final_state.get("severity_reasoning"),
-        severity_confidence=final_state.get("severity_confidence"),
-        suggested_fix=final_state.get("suggested_fix"),
-        fix_confidence=final_state.get("fix_confidence"),
-        github_issue_body=final_state.get("github_issue_body"),
-        github_issue_url=final_state.get("github_issue_url"),
-        github_issue_number=final_state.get("github_issue_number"),
-    )
-    except SQLAlchemyError as e:
-        await db.rollback()
-        raise DatabaseException(
-            message="Failed to process incident",
-            details=str(e)
-        )
+        return IncidentResponseMapper.to_response(parsed, final_state)

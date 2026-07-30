@@ -1,6 +1,7 @@
 from typing import Optional, Any,Dict
 from app.schemas import RootCauseSchema
-from app.core.exception import LLMInvocationError,LLMInitializationError
+from app.core.exception import (LLMInvocationError,LLMInitializationError,PromptFetchError,
+EmbeddingServiceError,RetrievalServiceError)
 from app.core.constant import Constants
 from langsmith import traceable # type:ignore
 from app.core.prompt_registry import PromptRegistry
@@ -13,14 +14,14 @@ from app.llm.llm_factory import LLMFactory
 from app.core.enums import ModelType
 
 class RootCauseAgent:
-    def __init__(self,db: AsyncSession):
+    def __init__(self,db: AsyncSession,embedding_service: EmbeddingService):
         try:
             self.llm = LLMFactory.create(ModelType.REASONING)
             self.prompt = PromptRegistry()
-            self.embedding_service = EmbeddingService()
+            self.embedding_service = embedding_service
             self.retrieval_service = RetrievalService(db)
         except Exception as e:
-            raise LLMInitializationError(message=f"Unable to initialize {Constants.GEMINI_3_5} LLM",details=str(e)) from e
+            raise LLMInitializationError(message= f"Unable to initialize Root cause LLM: {Constants.GEMINI_3_5}", details=str(e))
         
     def _build_context(self, matches: list[Dict[str,Any]]) -> str:
         if not matches:
@@ -31,7 +32,7 @@ class RootCauseAgent:
             for m in matches
         )
         
-    @traceable(name="root_cause", tags=["root-cause"])
+    @traceable(name=Constants.ROOT_CAUSE_AGENT, tags=["root-cause"])
     async def analyze_root_cause(
         self,
         service_name: Optional[str],
@@ -48,22 +49,29 @@ class RootCauseAgent:
             embedding_start = perf_counter()
             query_embedding = self.embedding_service.embed_text(query_text)
             embedding_time = perf_counter()-embedding_start
-
+        except Exception as e:
+            raise EmbeddingServiceError(message="Failed to embed root-cause query text", details=str(e)) from e
+        try:
             retrieval_start = perf_counter()
             matches = await self.retrieval_service.find_similar_postmortems(
                 query_embedding, top_k=2, broad=broad_retrieval
             )
             retrieval_time = perf_counter()-retrieval_start
+        except Exception as e:
+            raise RetrievalServiceError(message="Failed to retrieve similar postmortems", details=str(e)) from e
 
-            context_start = perf_counter()
-            retrieved_context = self._build_context(matches)
-            context_time = perf_counter()-context_start
-            grounded = len(matches) > 0
-
+        context_start = perf_counter()
+        retrieved_context = self._build_context(matches)
+        context_time = perf_counter()-context_start
+        grounded = len(matches) > 0
+       
+        try:
             prompt_fetch = perf_counter()
-            prompt = self.prompt.get_prompt("sentinel-rootcause-analyzer")
+            prompt = self.prompt.get_prompt(Constants.ROOT_CAUSE_PROMPT)
             prompt_time = perf_counter()-prompt_fetch
-
+        except Exception as e:
+            raise PromptFetchError(message="Failed to fetch Rootcause prompt", details=str(e)) from e
+        try:
             llm_start = perf_counter()
             structured_llm: Any = self.llm.with_structured_output(RootCauseSchema) #type: ignore
             chain = prompt | structured_llm
@@ -102,4 +110,4 @@ class RootCauseAgent:
 
         except Exception as e:
             logger.error("LLM invocation failed for root cause analysis", exc_info=True)
-            raise LLMInvocationError(message = f"Failed to invoke {Constants.GEMINI_3_1}", details = str(e)) from e
+            raise LLMInvocationError(message = f"Failed to invoke Root cause LLM: {Constants.GEMINI_3_5}", details=str(e)) from e

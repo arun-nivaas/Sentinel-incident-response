@@ -1,10 +1,11 @@
 from fastapi import APIRouter,status
 from fastapi.responses import JSONResponse
 from typing import Dict,Any
+from app.core.constant import Constants
 
-router = APIRouter(prefix="/health",tags=["Health"])
+router = APIRouter(prefix=Constants.HEALTH,tags=[Constants.HEALTH_TAG])
 
-@router.get("/live", summary="Liveness probe")
+@router.get(Constants.LIVE, summary="Liveness probe")
 async def liveness():
     """
     Confirms the process is running and can respond.
@@ -13,7 +14,7 @@ async def liveness():
     return {"status": "ok"}
 
 
-@router.get("/ready", summary="Readiness probe")
+@router.get(Constants.READY, summary="Readiness probe")
 async def readiness():
     """
     Placeholder for now — no dependencies connected yet.

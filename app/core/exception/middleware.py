@@ -2,6 +2,7 @@ import uuid
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from typing import Any
+from app.core.logger import logger
 
 class RequestIDMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next:Any):
@@ -10,7 +11,8 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 
         try:
             response = await call_next(request)
-        except Exception:
+        except Exception as e:
+            logger.error(f"Request {request_id} failed: {e}")
             raise
 
         response.headers["X-Request-ID"] = request_id

@@ -15,6 +15,7 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 
 
+
 executor = ThreadPoolExecutor(max_workers = 3)
 
 @asynccontextmanager
@@ -35,15 +36,14 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    logger.info("Shutting down thread pool...")
+    logger.info("Shutting down ...")
     executor.shutdown(wait=True)
     logger.info("Shutdown complete")
 
 app = FastAPI(title = "Sentinel - Incident Response System",
               description= "Autonomous multi-agent incident response system using LangGraph, MCP, and LLMs — diagnoses production errors, classifies severity, and auto-files GitHub issues.",
-              lifespan=lifespan)
-
-
+              lifespan=lifespan,
+              version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
