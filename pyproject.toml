@@ -30,3 +30,9 @@ dependencies = [
     "uvicorn[standard]>=0.49.0",
     "xformers>=0.0.35",
 ]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.411",
+    "ruff>=0.16.0",
+]
