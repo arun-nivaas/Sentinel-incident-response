@@ -43,9 +43,9 @@ class LogAnalyzerAgent:
 
         try:
             llm_start = perf_counter()
-            structured_llm: Runnable[LanguageModelInput, LogAnalysisSchema] = (
-                self.llm.with_structured_output(LogAnalysisSchema)
-            )  # type: ignore
+            structured_llm: Runnable[LanguageModelInput, LogAnalysisSchema] = (  # type: ignore
+                self.llm.with_structured_output(LogAnalysisSchema)  # type: ignore
+            )
             chain = prompt | structured_llm  # type: ignore
             response = await chain.ainvoke({"raw_payload": raw_payload})  # type: ignore
 
