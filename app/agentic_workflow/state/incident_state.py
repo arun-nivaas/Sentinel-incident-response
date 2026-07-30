@@ -1,4 +1,5 @@
-from typing import TypedDict, Optional
+from typing import Optional, TypedDict
+
 
 class IncidentState(TypedDict):
     raw_incident_id: int
@@ -23,7 +24,3 @@ class IncidentState(TypedDict):
     github_issue_body: Optional[str]
     github_issue_url: Optional[str]
     github_issue_number: Optional[int]
-
-
-
-      

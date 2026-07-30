@@ -1,13 +1,16 @@
+from typing import Any, Dict
+
 from app.models.parsed_incident import ParsedIncident
 from app.schemas import ProcessedIncidentResponse
-from typing import Dict, Any
 
 
 class IncidentResponseMapper:
     """Only job: turn (ParsedIncident, final_state) into the API response shape."""
 
     @staticmethod
-    def to_response(parsed: ParsedIncident, final_state: Dict[str, Any]) -> ProcessedIncidentResponse:
+    def to_response(
+        parsed: ParsedIncident, final_state: Dict[str, Any]
+    ) -> ProcessedIncidentResponse:
         return ProcessedIncidentResponse(
             id=parsed.id,
             raw_incident_id=parsed.raw_incident_id,

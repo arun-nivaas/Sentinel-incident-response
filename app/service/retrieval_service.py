@@ -1,11 +1,11 @@
+from typing import Any, Dict
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models.postmortem import Postmortem
-from app.core.logger import logger
-from typing import Dict,Any
-from app.core.exception import RetrievalServiceError
 
+from app.core.exception import RetrievalServiceError
+from app.core.logger import logger
+from app.models.postmortem import Postmortem
 
 STRICT_THRESHOLD = 0.35
 BROAD_THRESHOLD = 0.55
@@ -20,13 +20,11 @@ class RetrievalService:
     ) -> list[Dict[str, Any]]:
         threshold = BROAD_THRESHOLD if broad else STRICT_THRESHOLD
         try:
-            distance_col = Postmortem.embedding.cosine_distance(query_embedding).label("distance")
-
-            stmt = (
-                select(Postmortem, distance_col)
-                .order_by(distance_col)
-                .limit(top_k)
+            distance_col = Postmortem.embedding.cosine_distance(query_embedding).label(
+                "distance"
             )
+
+            stmt = select(Postmortem, distance_col).order_by(distance_col).limit(top_k)
 
             result = await self.db.execute(stmt)
             rows = result.all()
@@ -40,4 +38,6 @@ class RetrievalService:
 
         except Exception as e:
             logger.error(f"Retrieval failed: {e}")
-            raise RetrievalServiceError(message="Failed to retrieve similar postmortems", details=str(e)) from e
+            raise RetrievalServiceError(
+                message="Failed to retrieve similar postmortems", details=str(e)
+            ) from e

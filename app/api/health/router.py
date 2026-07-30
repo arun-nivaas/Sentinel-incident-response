@@ -1,9 +1,12 @@
-from fastapi import APIRouter,status
+from typing import Any, Dict
+
+from fastapi import APIRouter, status
 from fastapi.responses import JSONResponse
-from typing import Dict,Any
+
 from app.core.constant import Constants
 
-router = APIRouter(prefix=Constants.HEALTH,tags=[Constants.HEALTH_TAG])
+router = APIRouter(prefix=Constants.HEALTH, tags=[Constants.HEALTH_TAG])
+
 
 @router.get(Constants.LIVE, summary="Liveness probe")
 async def liveness():
@@ -20,12 +23,14 @@ async def readiness():
     Placeholder for now — no dependencies connected yet.
     Once DB/Redis/etc. are added, checks go here (see readiness template below).
     """
-    checks:Dict[str,Any] = {}  # e.g. will become {"database": True, "pgvector": True}
+    checks: Dict[str, Any] = {}  # e.g. will become {"database": True, "pgvector": True}
 
     all_ok = all(checks.values()) if checks else True
 
     return JSONResponse(
-        status_code=status.HTTP_200_OK if all_ok else status.HTTP_503_SERVICE_UNAVAILABLE,
+        status_code=status.HTTP_200_OK
+        if all_ok
+        else status.HTTP_503_SERVICE_UNAVAILABLE,
         content={"status": "ok" if all_ok else "unhealthy", "checks": checks},
     )
 

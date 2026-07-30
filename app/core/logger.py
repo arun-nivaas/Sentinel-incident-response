@@ -1,7 +1,10 @@
 import logging
 import sys
+
 import colorlog
+
 from app.core.settings import settings
+
 
 def setup_logger() -> logging.Logger:
     """Configure and return the application logger."""

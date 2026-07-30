@@ -1,21 +1,22 @@
+import asyncio
 import json
 from pathlib import Path
+from typing import Any, Dict
+
 from dotenv import load_dotenv
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from app.core.settings import settings
 from app.models.postmortem import Postmortem
 from app.service.embedding_service import EmbeddingService
-from typing import Dict,Any
-from sqlalchemy import select, func
-from app.core.settings import settings
-import asyncio
-
 
 load_dotenv()
 
-DATA_FILE = Path(__file__).resolve().parents[1] /"postmortems.json"
+DATA_FILE = Path(__file__).resolve().parents[1] / "postmortems.json"
 
 
-def load_postmortems() -> list[Dict[str,Any]]:
+def load_postmortems() -> list[Dict[str, Any]]:
     with open(DATA_FILE, "r", encoding="utf-8") as f:
         return json.load(f)
 
@@ -31,7 +32,9 @@ async def seed():
             existing_count = result.scalar()
 
             if existing_count and existing_count > 0:
-                print(f"Postmortems table already has {existing_count} rows. Skipping seed.")
+                print(
+                    f"Postmortems table already has {existing_count} rows. Skipping seed."
+                )
                 return
 
             postmortems = load_postmortems()

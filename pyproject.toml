@@ -42,4 +42,6 @@ ignore = [
     "UP006",  # Use `dict` instead of `Dict`
     "UP007",  # Use `X | Y` instead of `Optional[X]`/`Union[X, Y]`
     "UP035",  # `typing.Dict`/`typing.List` is deprecated, use `dict`/`list`
+    "UP045",
+    "B008"
 ]

@@ -1,9 +1,11 @@
 # app/services/embedding_service.py
-from app.utils.model_cache import get_embedding_model
-from app.core.logger import logger
-from app.core.exception import EmbeddingServiceError
 import time
 from functools import lru_cache
+
+from app.core.exception import EmbeddingServiceError
+from app.core.logger import logger
+from app.utils.model_cache import get_embedding_model
+
 
 class EmbeddingService:
     def __init__(self):
@@ -30,6 +32,6 @@ class EmbeddingService:
             raise EmbeddingServiceError("Failed to generate embedding") from e
 
 
-@lru_cache()
+@lru_cache
 def get_embedding_service() -> EmbeddingService:
     return EmbeddingService()
