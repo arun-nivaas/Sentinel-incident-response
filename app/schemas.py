@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class IncidentCreate(BaseModel):
@@ -10,13 +10,11 @@ class IncidentCreate(BaseModel):
 
 
 class IncidentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     id: int
     received_at: datetime
     source: str
     status: str
-
-    class Config:
-        from_attributes = True
 
 
 class ParsedIncidentResponse(BaseModel):
@@ -115,6 +113,7 @@ class RemediationSchema(BaseModel):
 
 
 class ProcessedIncidentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     id: int
     raw_incident_id: int
     service_name: Optional[str]
@@ -137,6 +136,3 @@ class ProcessedIncidentResponse(BaseModel):
     github_issue_body: Optional[str]
     github_issue_url: Optional[str]
     github_issue_number: Optional[int]
-
-    class Config:
-        from_attributes = True
