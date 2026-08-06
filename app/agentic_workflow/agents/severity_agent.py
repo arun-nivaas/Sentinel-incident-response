@@ -36,8 +36,7 @@ class SeverityAgent:
         error_type: Optional[str],
         endpoint: Optional[str],
         occurrence_count: Optional[int],
-        root_cause_hypothesis: Optional[str],
-        root_cause_confidence: Optional[str],
+        root_cause_hypothesis: str,
     ) -> SeveritySchema:
         total_start = perf_counter()
 
@@ -60,8 +59,7 @@ class SeverityAgent:
                     "error_type": error_type or "unknown",
                     "endpoint": endpoint or "unknown",
                     "occurrence_count": occurrence_count or "unknown",
-                    "root_cause_hypothesis": root_cause_hypothesis or "not available",
-                    "root_cause_confidence": root_cause_confidence or "unknown",
+                    "root_cause_hypothesis": root_cause_hypothesis,
                 }
             )
 

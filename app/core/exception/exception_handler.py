@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.exception.base_exception import SentinelException
 from app.core.logger import logger
+from app.core.settings import settings
 
 
 def _now():
@@ -26,22 +27,26 @@ def _with_request_id_header(response: JSONResponse, request: Request) -> JSONRes
 def _error_body(
     code: str, message: str, request: Request, details: str | None = None
 ) -> Dict[str, Any]:
-    return {
+    body: Dict[str, Any] = {
         "status": "error",
-        "error": {"code": code, "message": message, "details": details},
+        "error": {"code": code, "message": message},
         "request_id": _request_id(request),
         "timestamp": _now(),
     }
+    if settings.log_level == "DEBUG":
+        body["error"]["details"] = details
+    return body
 
 
 async def app_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-
     if not isinstance(exc, SentinelException):
         raise exc
 
     logger.warning(
-        f"SentinelException | request_id={_request_id(request)} | "
-        f"code={exc.code} | message={exc.message} | path={request.url.path}"
+        f"SentinelException | request_id={request.state.request_id} | "
+        f"code={exc.code} | message={exc.message} | details={exc.details} | "
+        f"cause={exc.__cause__!r} | path={request.url.path}",
+        exc_info=exc.__cause__ or exc,
     )
     response = JSONResponse(
         status_code=exc.status_code,

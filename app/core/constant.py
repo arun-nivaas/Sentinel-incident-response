@@ -13,13 +13,13 @@ class Constants:
     READY: str = "/ready"
 
     LOG_ANALYZER_AGENT: str = "log_analyzer"
-    LOG_ANALYZER_PROMPT: str = "sentinel-log-analyzer"
+    LOG_ANALYZER_PROMPT: str = "sentinel-log-analyzer-new"
 
     ROOT_CAUSE_AGENT: str = "root_cause"
-    ROOT_CAUSE_PROMPT: str = "sentinel-rootcause-analyzer"
+    ROOT_CAUSE_PROMPT: str = "sentinel-rootcause-analyzer-new"
 
     SEVERITY_AGENT: str = "severity"
-    SEVERITY_PROMPT: str = "sentinel-severity-analyzer"
+    SEVERITY_PROMPT: str = "sentinel-severity-analyzer-new"
 
     REMEDIATION_AGENT: str = "remediation"
-    REMEDIATION_PROMPT: str = "sentinel-remediation-analyzer"
+    REMEDIATION_PROMPT: str = "sentinel-remediation-analyzer-new"

@@ -5,9 +5,8 @@ from typing import Any, Dict
 
 from dotenv import load_dotenv
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.core.settings import settings
+from app.database.database import AsyncSessionLocal, engine
 from app.models.postmortem import Postmortem
 from app.service.embedding_service import EmbeddingService
 
@@ -22,11 +21,9 @@ def load_postmortems() -> list[Dict[str, Any]]:
 
 
 async def seed():
-    engine = create_async_engine(settings.database_url)
-    async_session_factory = async_sessionmaker(engine, expire_on_commit=False)
     embedding_service = EmbeddingService()
 
-    async with async_session_factory() as db:
+    async with AsyncSessionLocal() as db:
         try:
             result = await db.execute(select(func.count()).select_from(Postmortem))
             existing_count = result.scalar()

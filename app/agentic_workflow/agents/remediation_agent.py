@@ -1,5 +1,5 @@
 from time import perf_counter
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from langsmith import traceable  # type:ignore
 
@@ -35,11 +35,11 @@ class RemediationAgent:
         stack_trace: Optional[str],
         endpoint: Optional[str],
         occurrence_count: Optional[int],
-        root_cause_hypothesis: Optional[str],
-        root_cause_confidence: Optional[str],
-        severity_level: Optional[str],
-        severity_reasoning: Optional[str],
-        severity_confidence: Optional[str],
+        root_cause_hypothesis: str,
+        root_cause_confidence: float,
+        severity_level: Literal["P1", "P2", "P3", "P4"],
+        severity_reasoning: str,
+        severity_confidence: float,
     ) -> RemediationSchema:
         total_start = perf_counter()
 
@@ -63,11 +63,11 @@ class RemediationAgent:
                     "stack_trace": stack_trace or "not available",
                     "endpoint": endpoint or "unknown",
                     "occurrence_count": occurrence_count or "unknown",
-                    "root_cause_hypothesis": root_cause_hypothesis or "not available",
-                    "root_cause_confidence": root_cause_confidence or "unknown",
-                    "severity_level": severity_level or "unknown",
-                    "severity_reasoning": severity_reasoning or "not available",
-                    "severity_confidence": severity_confidence or "unknown",
+                    "root_cause_hypothesis": root_cause_hypothesis,
+                    "root_cause_confidence": root_cause_confidence,
+                    "severity_level": severity_level,
+                    "severity_reasoning": severity_reasoning,
+                    "severity_confidence": severity_confidence,
                 }
             )
             logger.debug(f"Remediation Response: {response}")

@@ -21,5 +21,4 @@ class ParsedIncident(Base):
         DateTime(timezone=True), nullable=True
     )
     parsed_at: Mapped[datetime] = mapped_column(server_default=func.now())
-    severity_hint: Mapped[str | None] = mapped_column(String, nullable=True)
     fingerprint: Mapped[str] = mapped_column(String, nullable=False, index=True)
