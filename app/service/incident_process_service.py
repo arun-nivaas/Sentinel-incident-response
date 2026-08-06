@@ -11,6 +11,7 @@ from app.core.exception import (
     DuplicateResourceException,
     NotFoundException,
 )
+from app.core.logger import logger
 from app.interface.incident_process_interface import IIncidentProcessInterface
 from app.models.agent_finding import AgentFinding
 from app.models.github_action import GithubActionFinding
@@ -47,9 +48,9 @@ class IncidentProcessService:
     ) -> tuple[ParsedIncident, Dict[str, Any]]:
         try:
             initial_state = await self._build_initial(raw)
-            final_state = await incident_graph.ainvoke(
+            final_state = await incident_graph.ainvoke(  # type: ignore
                 initial_state, config={"configurable": {"db": self.db}}
-            )  # type: ignore
+            )
 
             parsed = await self._build_parsed_incident(raw, final_state)
             findings = await self._build_findings(raw, final_state)
@@ -62,8 +63,14 @@ class IncidentProcessService:
 
         except Exception as e:
             await self.repository.rollback()
+            detail_msg = getattr(e, "details", None) or str(e)
+            logger.error(
+                f"save_processed_incident failed: {e.__class__.__name__}: {detail_msg}",
+                exc_info=True,
+            )
             raise DatabaseException(
-                message="Failed to process incident", details=str(e)
+                message="Failed to save processed incident",
+                details=f"{e.__class__.__name__}: {detail_msg}",
             ) from e
 
     async def _build_parsed_incident(
@@ -82,7 +89,6 @@ class IncidentProcessService:
             endpoint=final_state.get("endpoint"),
             occurrence_count=final_state.get("occurrence_count"),
             occurred_at=self._parse_occurred_at(final_state.get("occurred_at")),
-            severity_hint=final_state.get("severity_hint"),
             fingerprint=fingerprint,
         )
         return parsed

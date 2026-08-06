@@ -10,6 +10,7 @@ sys.path.append(os.getcwd())
 
 from app.core.settings import get_settings
 from app.database.database import Base
+from app.models import *
 
 settings = get_settings()
 

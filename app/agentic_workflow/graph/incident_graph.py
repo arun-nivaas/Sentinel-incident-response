@@ -17,7 +17,12 @@ def route_after_root_cause(state: IncidentState) -> str:
     grounded = state.get("rag_grounded", False)
     retry_count = state.get("root_cause_retry_count", 0) or 0
 
-    if confidence == "low" and not grounded and retry_count <= MAX_ROOT_CAUSE_RETRIES:
+    if (
+        confidence is not None
+        and confidence < 0.4
+        and not grounded
+        and retry_count <= MAX_ROOT_CAUSE_RETRIES
+    ):
         return "retry"
     return "continue"
 
