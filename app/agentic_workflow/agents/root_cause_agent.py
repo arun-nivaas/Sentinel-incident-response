@@ -19,6 +19,7 @@ from app.llm.llm_factory import LLMFactory
 from app.schemas import RootCauseSchema
 from app.service.embedding_service import EmbeddingService
 from app.service.retrieval_service import RetrievalService
+from app.utils.response_log import response_logger
 
 
 class RootCauseAgent:
@@ -123,6 +124,28 @@ class RootCauseAgent:
                         ============================
                     """)
 
+            response_logger().log(
+                agent_name="RootCauseAgent",
+                input_data={
+                    "service_name": service_name or "unknown",
+                    "error_type": error_type or "unknown",
+                    "stack_trace": stack_trace or "not available",
+                    "endpoint": endpoint or "unknown",
+                    "occurrence_count": occurrence_count or "unknown",
+                    "recurrence_count": recurrence_count or "unknown",
+                    "retrieved_context": retrieved_context,
+                },
+                output_data=response.model_dump(),
+                latency_seconds={
+                    "Prompt Fetch": round(prompt_time, 3),
+                    "Embedding": round(embedding_time, 3),
+                    "Retrieval": round(retrieval_time, 3),
+                    "Context": round(context_time, 3),
+                    "LLM": round(llm_time, 3),
+                    "Total": round(total_time, 3),
+                },
+            )
+
             return {
                 "root_cause_hypothesis": response.root_cause_hypothesis,
                 "root_cause_confidence": response.root_cause_confidence,
@@ -130,6 +153,16 @@ class RootCauseAgent:
             }
 
         except Exception as e:
+            response_logger().log(
+                agent_name="RootCauseAgent",
+                input_data={
+                    "service_name": service_name or "unknown",
+                    "error_type": error_type or "unknown",
+                    "stack_trace": stack_trace or "not available",
+                },
+                output_data=None,
+                error=str(e),
+            )
             logger.error("LLM invocation failed for root cause analysis", exc_info=True)
             raise LLMInvocationError(
                 message=f"Failed to invoke Root cause LLM: {Constants.GEMINI_3_5}",

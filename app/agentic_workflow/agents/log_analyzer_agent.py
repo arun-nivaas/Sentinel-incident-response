@@ -15,6 +15,7 @@ from app.core.logger import logger
 from app.core.prompt_registry import PromptRegistry
 from app.llm.llm_factory import LLMFactory
 from app.schemas import LogAnalysisSchema
+from app.utils.response_log import response_logger
 
 
 class LogAnalyzerAgent:
@@ -63,9 +64,26 @@ class LogAnalyzerAgent:
                             """
             )
 
-            return response  # type: ignore
+            response_logger().log(
+                agent_name="LogAnalyzerAgent",
+                input_data={"raw_payload": raw_payload},
+                output_data=response.model_dump(),
+                latency_seconds={
+                    "Prompt Fetch": round(prompt_time, 3),
+                    "LLM Call": round(llm_time, 3),
+                    "Total": round(total_time, 3),
+                },
+            )
+
+            return response
 
         except Exception as e:
+            response_logger().log(
+                agent_name="LogAnalyzerAgent",
+                input_data={"raw_payload": raw_payload},
+                output_data=None,
+                error=str(e),
+            )
             raise LLMInvocationError(
                 message=f"Failed to invoke LogAnalyzer LLM: {Constants.GEMINI_3_1}",
                 details=str(e),
