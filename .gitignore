@@ -29,3 +29,7 @@ Thumbs.db
 # Model cache - embedding models
 model_cache/
 model_cache/**
+
+# Application logs — generated at runtime, not source code
+logs/
+*.jsonl
