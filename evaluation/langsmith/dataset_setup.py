@@ -1,4 +1,5 @@
 from typing import Any, Dict, List
+from uuid import UUID
 
 from langsmith import Client
 
@@ -22,7 +23,7 @@ def create_or_get_dataset():
     )
 
 
-def add_examples(dataset_id: str):
+def add_examples(dataset_id: UUID):
 
     examples: List[Dict[str, Any]] = [
         {
